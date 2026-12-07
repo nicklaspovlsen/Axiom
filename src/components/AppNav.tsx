@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 export const NAV: [string, string][] = [
   ['/app', 'Overblik'], ['/app/bolig', 'Min bolig'], ['/app/boligformue', 'Min boligformue'], ['/app/ai', 'AXIOM AI'],
   ['/app/boligmarkedet', 'Boligmarkedet'], ['/app/finansiering', 'Finansiering'], ['/app/forsikring', 'Forsikring'],
-  ['/app/living', 'AXIOM Living'], ['/app/medlemsfordele', 'Medlemsfordele'], ['/app/saelg', 'Sælg min bolig'],
+  ['/app/living', 'AXIOM Living'], ['/app/medlemsfordele', 'Medlemsfordele'], ['/app/saelg', 'Sælg min bolig'], ['/app/medlemsboliger', 'Medlemsboliger'],
   ['/app/dokumenter', 'Dokumenter'], ['/app/indstillinger', 'Indstillinger'],
 ];
 const BOTTOM: [string, string][] = [['/app', 'Overblik'], ['/app/bolig', 'Bolig'], ['/app/ai', 'AI'], ['/app/dokumenter', 'Dokumenter'], ['/app/indstillinger', 'Mere']];

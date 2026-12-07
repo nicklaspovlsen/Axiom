@@ -9,6 +9,7 @@ const ALL_TABS: (AdminTab & { staff: boolean })[] = [
   { href: '/admin/medlemmer', label: 'Medlemmer', staff: true },
   { href: '/admin/okonomi', label: 'Økonomi', staff: false },
   { href: '/admin/maegler', label: 'Mægler', staff: true },
+  { href: '/admin/medlemsboliger', label: 'Medlemsboliger', staff: true },
   { href: '/admin/partnere', label: 'Partnere', staff: true },
   { href: '/admin/indhold', label: 'Indhold', staff: true },
   { href: '/admin/planer', label: 'Planer', staff: false },
