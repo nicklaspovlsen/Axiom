@@ -1,11 +1,12 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: { default: 'AXIOM – Din bolig. Din formue. Din fremtid.', template: '%s – AXIOM' },
   description: 'AXIOM er din personlige boligpartner. Vi hjælper dig med at forstå, optimere og udvikle værdien af din bolig.',
-  themeColor: '#2C3E35',
 };
+
+export const viewport: Viewport = { themeColor: '#2C3E35' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

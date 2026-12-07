@@ -27,7 +27,8 @@ export async function getSession(): Promise<Session | null> {
 export async function requireMember(): Promise<Session> {
   const s = await getSession();
   if (!s) redirect('/login');
-  if (!s.onboardingCompleted) redirect('/opret/onboarding');
+  // Administratorer og rådgivere skal ikke igennem medlemsonboarding for at bruge platformen
+  if (!s.onboardingCompleted && s.role === 'member') redirect('/opret/onboarding');
   return s;
 }
 
