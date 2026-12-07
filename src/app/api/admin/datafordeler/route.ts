@@ -12,6 +12,7 @@ export async function GET(req: Request) {
   if (!key) return NextResponse.json({ error: 'DATAFORDELER_API_KEY er ikke sat' }, { status: 503 });
 
   const p = new URL(req.url).searchParams;
+  if (p.get('check')) return NextResponse.json({ length: key.length, trimmedLength: key.trim().length, hasWhitespace: /\s/.test(key), hasQuotes: /["']/.test(key), looksLikeUuid: /^[0-9a-f-]{36}$/i.test(key.trim()) });
   const schema = p.get('schema');
   const register = (schema ?? p.get('register') ?? '').toUpperCase();
   if (!['DAR', 'BBR', 'DAGI', 'MAT'].includes(register)) return NextResponse.json({ error: 'ukendt register' }, { status: 400 });
