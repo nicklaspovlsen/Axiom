@@ -13,6 +13,26 @@ export async function GET(req: Request) {
 
   const p = new URL(req.url).searchParams;
   if (p.get('check')) return NextResponse.json({ length: key.length, trimmedLength: key.trim().length, hasWhitespace: /\s/.test(key), hasQuotes: /["']/.test(key), looksLikeUuid: /^[0-9a-f-]{36}$/i.test(key.trim()) });
+  if (p.get('probe')) {
+    const reg = (p.get('register') ?? 'DAR').toUpperCase();
+    const q = p.get('query') ?? '{ __typename }';
+    const k = encodeURIComponent(key);
+    const root = `https://graphql.datafordeler.dk/${reg}/v1`;
+    const variants: [string, string, RequestInit][] = [
+      ['POST base', `${root}?apiKey=${k}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: q }) }],
+      ['POST slash', `${root}/?apiKey=${k}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: q }) }],
+      ['POST accept', `${root}?apiKey=${k}`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/graphql-response+json' }, body: JSON.stringify({ query: q }) }],
+      ['GET query', `${root}?apiKey=${k}&query=${encodeURIComponent(q)}`, { method: 'GET' }],
+      ['GET schema', `${root}/schema?apiKey=${k}`, { method: 'GET' }],
+      ['GET graphql', `${root}/graphql?apiKey=${k}&query=${encodeURIComponent(q)}`, { method: 'GET' }],
+    ];
+    const out: Record<string, string> = {};
+    for (const [name, url, init] of variants) {
+      try { const r = await fetch(url, { ...init, cache: 'no-store' }); out[name] = `${r.status} ${(await r.text()).slice(0, 220).replace(/apiKey=[^&"\s]+/g, 'apiKey=***')}`; }
+      catch (e) { out[name] = 'fejl ' + String(e).slice(0, 100); }
+    }
+    return NextResponse.json(out);
+  }
   const schema = p.get('schema');
   const register = (schema ?? p.get('register') ?? '').toUpperCase();
   if (!['DAR', 'BBR', 'DAGI', 'MAT'].includes(register)) return NextResponse.json({ error: 'ukendt register' }, { status: 400 });
