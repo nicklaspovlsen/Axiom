@@ -462,3 +462,8 @@ body:has(.hero-video) .site-header .menu-btn{color:#fff;border-color:rgba(255,25
 .hero-addr .addr-list button:hover{background:#f4f1ea}
 .hero-addr-card{margin-top:12px;padding:16px;border-radius:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3)}
 .hero-addr-card p{margin:6px 0 12px;opacity:.9}
+.sub-tabs{display:flex;gap:18px;flex-wrap:wrap;margin:-8px 0 24px;border-bottom:1px solid var(--line)}
+.sub-tabs a{text-decoration:none;padding:8px 2px;font-size:.92rem;color:var(--muted,#6b6b66);border-bottom:2px solid transparent;margin-bottom:-1px}
+.sub-tabs a[aria-current="page"]{color:var(--green);border-bottom-color:var(--green);font-weight:600}
+.admin-tabs + .sub-tabs{margin-top:-12px}
+@media (max-width:900px){.bottom-nav a{font-size:.68rem;padding:4px 2px;line-height:1.2}}

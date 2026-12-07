@@ -3,6 +3,8 @@ import { requireMember } from '@/lib/auth';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getSetting } from '@/lib/settings';
 import { SideNav, BottomNav, AiButton } from '@/components/AppNav';
+import GroupTabs from '@/components/GroupTabs';
+import { MEMBER_GROUPS } from '@/lib/nav';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,6 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             {s.status !== 'active' && (
               <div className="banner">Dit medlemskab er endnu ikke aktivt. Du kan udfylde din profil, men betalingen er ikke bekræftet.</div>
             )}
+            <GroupTabs groups={MEMBER_GROUPS} show="sub" />
             {children}
           </>
         )}
