@@ -4,11 +4,12 @@ import { signup, magicLink } from '../actions';
 
 export const metadata = { title: 'Bliv medlem' };
 
-export default async function Opret({ searchParams }: { searchParams: Promise<{ fejl?: string; plan?: string; adresse?: string; aid?: string; hn?: string }> }) {
+export default async function Opret({ searchParams }: { searchParams: Promise<{ fejl?: string; detalje?: string; plan?: string; adresse?: string; aid?: string; hn?: string }> }) {
   const sp = await searchParams;
   const msg = sp.fejl === 'felter' ? 'Udfyld navn, e-mail og en adgangskode på mindst 10 tegn.'
     : sp.fejl === 'findes' ? 'Der findes allerede en bruger med den e-mail. Prøv at logge ind.'
-    : sp.fejl ? 'Oprettelsen mislykkedes. Prøv igen.' : null;
+    : sp.fejl === 'rate' ? 'Der er sendt for mange e-mails på kort tid. Vent lidt og prøv igen.'
+    : sp.fejl ? `Oprettelsen mislykkedes${sp.detalje ? `: ${sp.detalje}` : ''}. Prøv igen.` : null;
   return (
     <PublicShell>
       <div className="auth-box">

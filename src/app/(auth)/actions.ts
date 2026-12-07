@@ -35,7 +35,11 @@ export async function magicLink(formData: FormData) {
     email,
     options: { shouldCreateUser: !isLogin, data: pending_address ? { pending_address } : undefined, emailRedirectTo: `${env.siteUrl}/auth/callback?next=${encodeURIComponent(target)}` },
   });
-  if (error) redirect(isLogin ? '/login?fejl=link' : '/opret?fejl=fejl');
+  if (error) {
+    console.error('magicLink', error.status, error.code, error.message);
+    const rate = error.code === 'over_email_send_rate_limit' || /rate limit/i.test(error.message);
+    redirect(isLogin ? `/login?fejl=${rate ? 'rate' : 'link'}` : `/opret?fejl=${rate ? 'rate' : 'fejl'}&detalje=${encodeURIComponent(error.message.slice(0, 140))}`);
+  }
   redirect('/opret/bekraeft');
 }
 
@@ -49,7 +53,11 @@ export async function signup(formData: FormData) {
     email, password,
     options: { data: { full_name, phone, pending_address: pendingAddress(formData) }, emailRedirectTo: `${env.siteUrl}/auth/callback?next=/opret/onboarding${plan ? `&plan=${plan}` : ''}` },
   });
-  if (error) redirect(`/opret?fejl=${encodeURIComponent(error.message.includes('registered') ? 'findes' : 'fejl')}`);
+  if (error) {
+    console.error('signup', error.status, error.code, error.message);
+    const rate = error.code === 'over_email_send_rate_limit' || /rate limit/i.test(error.message);
+    redirect(`/opret?fejl=${rate ? 'rate' : error.message.includes('registered') ? 'findes' : 'fejl'}&detalje=${encodeURIComponent(error.message.slice(0, 140))}`);
+  }
   if (data.session) redirect(`/opret/onboarding${plan ? `?plan=${plan}` : ''}`);
   redirect('/opret/bekraeft');
 }

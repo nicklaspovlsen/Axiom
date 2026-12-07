@@ -11,6 +11,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <div className="auth-box">
         <h1>Log ind</h1>
         {sp.fejl && <div className="err" role="alert">E-mail eller adgangskode er forkert.</div>}
+        {sp.fejl === 'rate' && <div className="err" role="alert">Der er sendt for mange e-mails på kort tid. Vent lidt, eller log ind med adgangskode.</div>}
         {sp.fejl === 'link' && <div className="err" role="alert">Vi kunne ikke sende et link. Tjek e-mailen, eller brug adgangskode.</div>}
         <form action={magicLink}>
           <input type="hidden" name="mode" value="login" />
@@ -18,7 +19,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <label className="fld">E-mail<input name="email" type="email" autoComplete="username" required /></label>
           <button className="btn" type="submit">Send mig et login-link</button>
         </form>
-        <details style={{ marginTop: 20 }} open={Boolean(sp.fejl && sp.fejl !== 'link')}>
+        <details style={{ marginTop: 20 }} open={Boolean(sp.fejl && sp.fejl !== 'link' && sp.fejl !== 'rate')}>
         <summary className="muted">Eller log ind med adgangskode</summary>
         <form action={login}>
           <input type="hidden" name="next" value={sp.next ?? '/app'} />
