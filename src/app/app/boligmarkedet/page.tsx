@@ -3,12 +3,17 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { primaryProperty } from '@/lib/referrals';
 import { integrationStatuses } from '@/lib/env';
 import { kr, dkDate, num } from '@/lib/format';
+import Chart from '@/components/Chart';
+import { AREAS, CATS, SOURCE, priceIndex, latest, quarterLabel } from '@/lib/market';
 
 export const dynamic = 'force-dynamic';
 
 interface Section { heading?: string; body?: string; source?: string; source_date?: string }
 
-export default async function Boligmarkedet() {
+export default async function Boligmarkedet({ searchParams }: { searchParams: Promise<{ omraade?: string }> }) {
+  const sp = await searchParams;
+  const area = AREAS.some(([k]) => k === sp.omraade) ? sp.omraade! : '000';
+  const idx = await priceIndex([area], ['0111', '2103']);
   const s = await requireMember();
   const sb = await supabaseServer();
   const { data: reports } = await sb.from('market_reports').select('*').eq('status', 'published')
@@ -23,6 +28,28 @@ export default async function Boligmarkedet() {
     <>
       <h1>Boligmarkedet</h1>
       <p className="sub">Markedsrapporter og sammenlignelige handler. Alle faktuelle oplysninger vises med kilde og dato.</p>
+
+      <div className="panel">
+        <h2>Prisudvikling (Danmarks Statistik)</h2>
+        <form method="get" style={{ marginBottom: 12 }}>
+          <label className="fld">Område<select name="omraade" defaultValue={area}>{AREAS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+          <button className="btn ghost" type="submit">Vis</button>
+        </form>
+        {!idx || idx.length === 0 ? (
+          <div className="empty"><b>Tallene kunne ikke hentes lige nu</b>Prøv igen om lidt.</div>
+        ) : (['0111', '2103'] as const).map((c) => {
+          const pts = idx.filter((r) => r.cat === c && r.unit === 'index').sort((a, b) => a.quarter.localeCompare(b.quarter)).slice(-24).map((r) => ({ label: quarterLabel(r.quarter), value: r.value }));
+          const yoy = latest(idx, area, c, 'yoy'); const last = latest(idx, area, c, 'index');
+          return (
+            <div key={c} style={{ marginBottom: 20 }}>
+              <h3>{CATS.find(([k]) => k === c)?.[1]}</h3>
+              {last && <p>Indeks <b>{last.value.toFixed(1).replace('.', ',')}</b> i {quarterLabel(last.quarter)}{yoy ? `, ${yoy.value >= 0 ? '+' : ''}${yoy.value.toFixed(1).replace('.', ',')} % ift. samme kvartal året før` : ''}.</p>}
+              <Chart points={pts} unit="" ariaLabel={`Prisindeks for ${CATS.find(([k]) => k === c)?.[1]}`} />
+            </div>
+          );
+        })}
+        <small className="sub">Kilde: {SOURCE}. De seneste fire kvartaler er foreløbige. Indekset viser udvikling på tværs af området, ikke prisen på din bolig, og er ikke en vurdering.</small>
+      </div>
 
       {!reports?.length ? (
         <div className="empty">
