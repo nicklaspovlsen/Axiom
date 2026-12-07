@@ -25,22 +25,34 @@ const lit = (s: string) => JSON.stringify(s);
 
 export interface AddressHit { text: string; id: string; husnummer: string | null; postal_code: string | null; city: string | null }
 
-export async function searchAddresses(q: string): Promise<AddressHit[] | null> {
-  const data = await dfQuery<{ DAR_Adresse: { nodes: { id_lokalId: string; adressebetegnelse: string; husnummer: string | null }[] } }>(
+// DAR's startsWith skelner mellem store og små bogstaver, og adresserne står som "Vej 1, 1234 By".
+// Derfor prøver vi flere stavemåder af det brugeren skriver og lægger resultaterne sammen.
+function variants(raw: string): string[] {
+  const q = raw.trim().replace(/\s+/g, ' ').replace(/ (\d{4})(?=\s|$)/g, ', $1').replace(/,\s*,/g, ',');
+  const up = (w: string) => (w ? w[0].toUpperCase() + w.slice(1) : w);
+  const capFirst = up(q);
+  const title = q.split(' ').map(up).join(' ');
+  return [...new Set([q, capFirst, title])];
+}
+
+export async function searchAddresses(raw: string): Promise<AddressHit[] | null> {
+  const results = await Promise.all(variants(raw).map((q) => dfQuery<{ DAR_Adresse: { nodes: { id_lokalId: string; adressebetegnelse: string; husnummer: string | null }[] } }>(
     'DAR', DAR_VERSION,
     `{ DAR_Adresse(first: 10, ${nowArgs()}, where: { adressebetegnelse: { startsWith: ${lit(q)} } }) { nodes { id_lokalId adressebetegnelse husnummer } } }`
-  );
-  if (!data) return null;
+  ).catch(() => null)));
+  if (results.every((r) => r === null)) return null;
   const seen = new Set<string>();
   const out: AddressHit[] = [];
-  for (const n of data.DAR_Adresse?.nodes ?? []) {
-    if (!n.adressebetegnelse || seen.has(n.id_lokalId)) continue;
-    seen.add(n.id_lokalId);
-    const m = n.adressebetegnelse.match(/,\s*(\d{4})\s+(.+)$/);
-    out.push({ text: n.adressebetegnelse, id: n.id_lokalId, husnummer: n.husnummer ?? null, postal_code: m?.[1] ?? null, city: m?.[2] ?? null });
-    if (out.length >= 8) break;
+  for (const data of results) {
+    for (const n of data?.DAR_Adresse?.nodes ?? []) {
+      if (!n.adressebetegnelse || seen.has(n.id_lokalId)) continue;
+      seen.add(n.id_lokalId);
+      const m = n.adressebetegnelse.match(/,\s*(\d{4})\s+(.+)$/);
+      out.push({ text: n.adressebetegnelse, id: n.id_lokalId, husnummer: n.husnummer ?? null, postal_code: m?.[1] ?? null, city: m?.[2] ?? null });
+    }
   }
-  return out;
+  out.sort((a, b) => a.text.localeCompare(b.text, 'da', { numeric: true }));
+  return out.slice(0, 8);
 }
 
 export interface BuildingInfo {
