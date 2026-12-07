@@ -13,6 +13,23 @@ export async function GET(req: Request) {
 
   const p = new URL(req.url).searchParams;
   if (p.get('check')) return NextResponse.json({ length: key.length, trimmedLength: key.trim().length, hasWhitespace: /\s/.test(key), hasQuotes: /["']/.test(key), looksLikeUuid: /^[0-9a-f-]{36}$/i.test(key.trim()) });
+  if (p.get('probe') === '2') {
+    const k = encodeURIComponent(key);
+    const q = '{ __typename }';
+    const urls = [
+      'https://graphql.datafordeler.dk/', 'https://graphql.datafordeler.dk/DAR', 'https://graphql.datafordeler.dk/DAR/v1', 'https://graphql.datafordeler.dk/DAR/V1',
+      'https://graphql.datafordeler.dk/DAR/1', 'https://graphql.datafordeler.dk/DAR/v2', 'https://graphql.datafordeler.dk/BBR/v1', 'https://graphql.datafordeler.dk/DAGI/v1',
+      'https://graphql.datafordeler.dk/MAT/v1', 'https://graphql.datafordeler.dk/CVR/v1', 'https://graphql.datafordeler.dk/graphql',
+    ];
+    const out: Record<string, string> = {};
+    for (const u of urls) {
+      try {
+        const r = await fetch(`${u}?apiKey=${k}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: q }), cache: 'no-store' });
+        out[u.replace('https://graphql.datafordeler.dk', '') || '/'] = `${r.status} ${(await r.text()).slice(0, 160).replace(/apiKey=[^&"\s]+/g, 'apiKey=***')}`;
+      } catch (e) { out[u] = 'fejl ' + String(e).slice(0, 80); }
+    }
+    return NextResponse.json(out);
+  }
   if (p.get('probe')) {
     const reg = (p.get('register') ?? 'DAR').toUpperCase();
     const q = p.get('query') ?? '{ __typename }';
