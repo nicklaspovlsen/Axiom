@@ -20,7 +20,7 @@ export default async function Finansiering({ searchParams }: { searchParams: Pro
   const sb = await supabaseServer();
   const prop = await primaryProperty(sb, s.memberId);
 
-  const header = (<><h1>Finansiering</h1><p className="sub">AXIOM Finance: overblik over dine lån, scenarieberegning og henvisning til banker og realkreditinstitutter.</p></>);
+  const header = (<><h1>Lån og finansiering</h1><p className="sub">AXIOM Finance: overblik over dine lån, scenarieberegning og henvisning til banker og realkreditinstitutter.</p></>);
   if (!prop) return (<>{header}<div className="empty"><b>Ingen primær bolig</b>Tilføj din bolig under din profil, så kan du registrere lån her.</div></>);
 
   const { data: loans } = await sb.from('mortgage_loans').select('*').eq('property_id', prop.id).order('created_at');

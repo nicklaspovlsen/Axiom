@@ -8,7 +8,7 @@ import { addAsset, importCsv, deleteAsset } from './actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Samlet formue' };
-const KIND: Record<string, string> = { stock: 'Aktier', fund: 'Fonde og ETF', crypto: 'Krypto', cash: 'Kontanter og konti', pension: 'Pension', other: 'Andet', debt: 'Gæld' };
+const KIND: Record<string, string> = { stock: 'Aktier', fund: 'Fonde og ETF', crypto: 'Krypto', cash: 'Kontanter og konti', pension: 'Pension', other: 'Andet', debt: 'Anden gæld (ikke bolig)' };
 
 export default async function Formue({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
   const s = await requireMember();
@@ -50,13 +50,13 @@ export default async function Formue({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <h1>Samlet formue</h1>
-      <p className="sub">Bolig, lån og andre aktiver samlet ét sted. Tallene er dine egne, medmindre andet står.</p>
+      <p className="sub">Bolig og boliglån hentes fra Min bolig. Her tilføjer du alt andet: aktier, krypto, konti og anden gæld.</p>
       {sp.ok && <div className="ok">{sp.ok}</div>}
       {sp.err && <div className="err" role="alert">{sp.err}</div>}
       <div className="banner">Overblikket er ikke rådgivning og viser ikke, om du bør købe eller sælge noget. Værdier markeret "selvindtastet" er dine egne tal på den angivne dato. Kryptokurser er hentet fra CoinGecko og kan være få minutter gamle.</div>
 
       <div className="grid3" style={{ marginBottom: 24 }}>
-        <div className="metric"><span>Samlet formue (netto)</span><b>{kr(net)}</b><small>Bolig + aktiver − gæld</small></div>
+        <div className="metric"><span>Samlet formue (netto)</span><b>{kr(net)}</b><small>Bolig, lån, aktiver og anden gæld</small></div>
         <div className="metric"><span>Bolig (værdi minus lån)</span><b>{homeValue ? kr(homeValue - homeDebt) : '–'}</b><small>{homeValue ? 'Fra dine registrerede vurderinger og lån' : 'Ingen vurdering registreret'}</small></div>
         <div className="metric"><span>Andre aktiver minus gæld</span><b>{kr(assetSum - otherDebt)}</b><small>{missing ? `${missing} post(er) uden værdi er ikke med` : 'Fra tabellen herunder'}</small></div>
       </div>
@@ -69,7 +69,7 @@ export default async function Formue({ searchParams }: { searchParams: Promise<{
       </div>
 
       <div className="panel">
-        <h2>Aktiver og gæld</h2>
+        <h2>Øvrige aktiver og gæld</h2>
         {priced.length === 0 ? <div className="empty"><b>Ingen poster endnu</b>Tilføj aktier, fonde, krypto, kontanter eller gæld herunder.</div> : (
           <div className="table-wrap"><table className="t">
             <thead><tr><th>Type</th><th>Navn</th><th>Antal</th><th>Værdi</th><th>Kilde</th><th /></tr></thead>

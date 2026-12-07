@@ -3,8 +3,11 @@ export interface NavGroup { label: string; items: NavItem[] }
 
 export const MEMBER_GROUPS: NavGroup[] = [
   { label: 'Overblik', items: [{ href: '/app', label: 'Overblik' }, { href: '/app/ai', label: 'AXIOM AI' }] },
-  { label: 'Min bolig', items: [{ href: '/app/bolig', label: 'Boligoplysninger' }, { href: '/app/dokumenter', label: 'Dokumenter' }, { href: '/app/boligformue', label: 'Boligformue' }] },
-  { label: 'Min økonomi', items: [{ href: '/app/formue', label: 'Samlet formue' }, { href: '/app/finansiering', label: 'Finansiering' }, { href: '/app/forsikring', label: 'Forsikring' }] },
+  { label: 'Min bolig', items: [
+    { href: '/app/bolig', label: 'Bolig' }, { href: '/app/finansiering', label: 'Lån' }, { href: '/app/forsikring', label: 'Forsikring' },
+    { href: '/app/boligformue', label: 'Værdi og friværdi' }, { href: '/app/dokumenter', label: 'Dokumenter' },
+  ] },
+  { label: 'Samlet formue', items: [{ href: '/app/formue', label: 'Samlet formue' }] },
   { label: 'Marked og salg', items: [{ href: '/app/boligmarkedet', label: 'Boligmarkedet' }, { href: '/app/saelg', label: 'Sælg min bolig' }, { href: '/app/medlemsboliger', label: 'Medlemsboliger' }] },
   { label: 'Fordele', items: [{ href: '/app/medlemsfordele', label: 'Medlemsfordele' }, { href: '/app/living', label: 'AXIOM Living' }] },
   { label: 'Mere', items: [{ href: '/app/indstillinger', label: 'Indstillinger' }, { href: '/app/notifikationer', label: 'Notifikationer' }] },
