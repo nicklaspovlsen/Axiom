@@ -38,14 +38,14 @@ export function integrationStatuses(): IntegrationStatus[] {
         env.aiProvider === 'openai' && !env.openaiModel ? ['OPENAI_MODEL'] : []
       );
   const stripeMissing = miss([['STRIPE_SECRET_KEY', env.stripeSecret], ['STRIPE_WEBHOOK_SECRET', env.stripeWebhook]]);
-  const addrMissing = miss([['ADDRESS_API_URL', env.addressApiUrl]]);
+  const addrMissing = miss([['DATAFORDELER_API_KEY', process.env.DATAFORDELER_API_KEY ?? '']]);
   const mk = (key: string, missing: string[], note: string): IntegrationStatus => ({
     key, missing, note, state: missing.length ? 'pending_config' : 'active',
   });
   return [
     mk('stripe', stripeMissing, 'Kræver også et Stripe-produkt/pris pr. plan (stripe_price_id) og en webhook mod /api/stripe/webhook.'),
     mk('ai', aiMissing, 'Dokumentanalyse sker kun for dokumenter, brugeren har givet samtykke til.'),
-    mk('address', addrMissing, 'Opslag går via serveren. Udbyder og svarformat skal verificeres mod den valgte API.'),
+    mk('address', addrMissing, 'Adressesøgning (DAR) og bygningsdata (BBR) via Datafordeler, gratis åbne data. Ejer- og vurderingsdata er beskyttede og ikke tilgængelige.'),
     { key: 'market_data', state: 'not_built', missing: ['Licens/aftale med dataleverandør', 'Adapter i src/lib/market'], note: 'Automatisk vurdering og markedsrapporter er forberedt i databasen, men har ingen datakilde.' },
     { key: 'bank', state: 'not_built', missing: ['Godkendt udbyder (fx PSD2-aggregator)', 'Juridisk afklaring'], note: 'Ikke bygget.' },
     { key: 'insurance', state: 'not_built', missing: ['Samarbejdsaftaler', 'Juridisk afklaring om forsikringsformidling'], note: 'Henvisningsflowet er bygget. Selve partnerintegrationen er ikke.' },

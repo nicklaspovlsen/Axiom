@@ -7,7 +7,7 @@ Offentlig side, tilmelding + 6-trins onboarding, Stripe-checkout + webhook, medl
 Typecheck og produktionsbuild består; forside set i desktop og mobil. IKKE testet mod ægte Supabase, Stripe eller AI-udbyder.
 
 ## Mangler / kræver eksterne ting
-E-mail/push-udsendelse, bank- og forsikringspartner-API'er, markedsdata og automatisk vurdering, MitID, M365/regnskab/CRM, AI-billedanalyse i Living. Adresseopslag kræver ADDRESS_API_URL (DAWA skal være lukket pr. 1. juli 2026 ifølge leverandørside).
+E-mail/push-udsendelse, bank- og forsikringspartner-API'er, markedsdata og automatisk vurdering, MitID, M365/regnskab/CRM, AI-billedanalyse i Living. Adresseopslag (DAR) og bygningsdata (BBR) kører via Datafordeler med DATAFORDELER_API_KEY. Ejer- (EJF) og vurderingsdata (SVR) er beskyttede og kræver et virksomheds-IT-system og godkendelse.
 
 ## Juridisk
 Alle juridiske sider er udkast. Salærfrit salg må ikke garanteres før vilkår er godkendt. Sletning af konto kan ikke automatisk opsige Stripe-abonnement; bogføringsdata skal opbevares.
