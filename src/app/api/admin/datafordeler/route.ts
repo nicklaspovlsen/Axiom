@@ -13,6 +13,23 @@ export async function GET(req: Request) {
 
   const p = new URL(req.url).searchParams;
   if (p.get('check')) return NextResponse.json({ length: key.length, trimmedLength: key.trim().length, hasWhitespace: /\s/.test(key), hasQuotes: /["']/.test(key), looksLikeUuid: /^[0-9a-f-]{36}$/i.test(key.trim()) });
+  if (p.get('probe') === '3') {
+    const k = encodeURIComponent(key);
+    const call = async (url: string, query: string) => {
+      try {
+        const r = await fetch(`${url}?apiKey=${k}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query }), cache: 'no-store' });
+        return { status: r.status, body: (await r.text()).slice(0, 6000) };
+      } catch (e) { return { status: 0, body: String(e).slice(0, 100) }; }
+    };
+    const out: Record<string, unknown> = {};
+    for (const v of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7']) {
+      const r = await call(`https://graphql.datafordeler.dk/BBR/${v}`, '{ __typename }');
+      out[`BBR/${v}`] = r.status;
+    }
+    const fields = (n: string) => `{ __type(name: "${n}") { fields { name } } }`;
+    for (const n of ['DAR_Adresse', 'DAR_Husnummer', 'DAR_Postnummer', 'DAR_NavngivenVej']) out[n] = (await call('https://graphql.datafordeler.dk/DAR/v2', fields(n))).body;
+    return NextResponse.json(out);
+  }
   if (p.get('probe') === '2') {
     const k = encodeURIComponent(key);
     const q = '{ __typename }';
