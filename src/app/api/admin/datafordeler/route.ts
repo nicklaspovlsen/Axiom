@@ -71,7 +71,9 @@ export async function GET(req: Request) {
   const register = (schema ?? p.get('register') ?? '').toUpperCase();
   if (!['DAR', 'BBR', 'DAGI', 'MAT'].includes(register)) return NextResponse.json({ error: 'ukendt register' }, { status: 400 });
 
-  const base = `https://graphql.datafordeler.dk/${register}/v1`;
+  const defaultVersion: Record<string, string> = { DAR: 'v2', BBR: 'v3' };
+  const version = (p.get('version') ?? defaultVersion[register] ?? 'v1').replace(/[^a-zA-Z0-9]/g, '');
+  const base = `https://graphql.datafordeler.dk/${register}/${version}`;
   try {
     if (schema) {
       const r = await fetch(`${base}/schema?apiKey=${encodeURIComponent(key)}`, { cache: 'no-store' });
