@@ -36,6 +36,8 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   if (s.onboardingCompleted) redirect('/app');
   const sb = await supabaseServer();
   const n = Math.min(6, Math.max(1, Number(sp.trin) || 1));
+  const { data: { user } } = await sb.auth.getUser();
+  const pend = (user?.user_metadata as { pending_address?: { text: string; id: string | null; husnummer: string | null } } | undefined)?.pending_address;
   const { data: profile } = await sb.from('profiles').select('full_name, phone').eq('id', s.userId).single();
   const { data: prop } = await sb.from('properties').select('*').eq('member_id', s.memberId).eq('is_primary', true).limit(1).maybeSingle();
 
@@ -71,7 +73,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
         {n === 2 && (
           <form action={step2}>
             <p className="muted">Alt på denne side er valgfrit. Du kan tilføje det senere under Min bolig.</p>
-            <AddressField defaultValue={prop?.address ?? ''} />
+            <AddressField defaultValue={prop?.address ?? pend?.text ?? ''} initial={!prop && pend ? pend : undefined} />
             <div className="field-row">
               <label className="fld">Boligtype<select name="property_type" defaultValue={prop?.property_type ?? ''}><option value="">Vælg</option><option value="ejerlejlighed">Ejerlejlighed</option><option value="villa">Villa</option><option value="raekkehus">Rækkehus</option><option value="andelsbolig">Andelsbolig</option><option value="fritidshus">Fritidshus</option><option value="andet">Andet</option></select></label>
               <label className="fld">Boligens stand<select name="condition" defaultValue={prop?.condition ?? ''}><option value="">Vælg</option><option value="daarlig">Dårlig</option><option value="middel">Middel</option><option value="god">God</option><option value="meget_god">Meget god</option></select></label>

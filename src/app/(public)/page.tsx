@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import HeroAddress from '@/components/HeroAddress';
 import EquityDemo from '@/components/EquityDemo';
 import Icon from '@/components/Icon';
 import { supabaseConfigured } from '@/lib/env';
@@ -44,6 +45,7 @@ export default async function Home() {
           <p className="kicker">Home Wealth Management</p>
           <h1><span>Din bolig.</span><em>Din formue.</em><span>Din fremtid.</span></h1>
           <p className="lede">AXIOM er din personlige boligpartner. Vi hjælper dig med at forstå, optimere og udvikle værdien af din bolig – fra den dag du køber, til den dag du sælger.</p>
+          <HeroAddress />
           <div className="hero-actions">
             <Link className="btn light" href="/opret">Bliv medlem</Link>
             <Link className="btn outline-light" href="#medlemsmodel">Se dine medlemsfordele</Link>

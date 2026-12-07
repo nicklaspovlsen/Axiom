@@ -4,18 +4,19 @@ import { useEffect, useRef, useState } from 'react';
 interface Suggestion { text: string; id: string | null; husnummer?: string | null; postal_code: string | null; city: string | null }
 interface Building { year_built: number | null; total_area: number | null; residential_area: number | null; floors: number | null; usage_label: string | null; suggested_type: string | null }
 
-export default function AddressField({ defaultValue = '' }: { defaultValue?: string }) {
+export default function AddressField({ defaultValue = '', initial }: { defaultValue?: string; initial?: { text: string; id: string | null; husnummer: string | null } }) {
   const [q, setQ] = useState(defaultValue);
   const [items, setItems] = useState<Suggestion[]>([]);
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [meta, setMeta] = useState<{ id: string | null; postal_code: string | null; city: string | null }>({ id: null, postal_code: null, city: null });
   const [bbr, setBbr] = useState<Building | null>(null);
   const wrap = useRef<HTMLSpanElement | null>(null);
+  const picked = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
-    if (q.length < 3) { setItems([]); return; }
+    if (q.length < 3 || q === picked.current) { setItems([]); return; }
     timer.current = setTimeout(async () => {
       try {
         const r = await fetch(`/api/address?q=${encodeURIComponent(q)}`);
@@ -27,8 +28,19 @@ export default function AddressField({ defaultValue = '' }: { defaultValue?: str
     return () => { if (timer.current) clearTimeout(timer.current); };
   }, [q]);
 
+  // Adresse valgt på forsiden før oprettelse: hent id, postnummer og BBR-data, så trinnet er udfyldt.
+  const done = useRef(false);
+  useEffect(() => {
+    if (!initial || done.current) return;
+    done.current = true;
+    const m = initial.text.match(/,\s*(\d{4})\s+(.+)$/);
+    pick({ text: initial.text, id: initial.id, husnummer: initial.husnummer, postal_code: m?.[1] ?? null, city: m?.[2] ?? null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Udfylder kun tomme felter, så intet brugeren selv har skrevet overskrives.
   async function pick(sg: Suggestion) {
+    picked.current = sg.text;
     setQ(sg.text); setMeta({ id: sg.id, postal_code: sg.postal_code, city: sg.city }); setItems([]); setBbr(null);
     if (!sg.husnummer) return;
     try {

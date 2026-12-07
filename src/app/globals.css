@@ -454,3 +454,11 @@ body:has(.hero-video) .site-header .menu-btn{color:#fff;border-color:rgba(255,25
 .two-col>*{min-width:0}
 @media (max-width:600px){.price-box{padding:28px 22px}.price-box .amount{font-size:3.2rem;overflow-wrap:anywhere}.hero-video h1{font-size:clamp(3rem,15vw,4.4rem)}}
 .btn-gap{margin-left:8px}
+.hero-addr{position:relative;max-width:520px;margin-top:28px;text-align:left}
+.hero-addr label{display:block;font-size:.85rem;opacity:.85;margin-bottom:6px}
+.hero-addr input{width:100%;padding:14px 16px;border-radius:8px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.95);color:#1b1b1b;font:inherit}
+.hero-addr .addr-list{position:absolute;left:0;right:0;z-index:5;background:#fff;color:#1b1b1b;border-radius:8px;margin-top:4px;box-shadow:0 8px 24px rgba(0,0,0,.2);overflow:hidden}
+.hero-addr .addr-list button{display:block;width:100%;text-align:left;padding:10px 14px;background:none;border:0;border-bottom:1px solid #eee;color:#1b1b1b;font:inherit;cursor:pointer}
+.hero-addr .addr-list button:hover{background:#f4f1ea}
+.hero-addr-card{margin-top:12px;padding:16px;border-radius:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3)}
+.hero-addr-card p{margin:6px 0 12px;opacity:.9}
