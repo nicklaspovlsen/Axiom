@@ -4,11 +4,12 @@ import { supabaseServer } from '@/lib/supabase/server';
 import AddressField from '@/components/AddressField';
 import { integrationStatuses } from '@/lib/env';
 import { kr, dkDate } from '@/lib/format';
-import { saveProperty, setPrimary, addValuation } from './actions';
+import ConfirmButton from '@/components/ConfirmButton';
+import { saveProperty, setPrimary, addValuation, deleteProperty } from './actions';
 
 export const metadata = { title: 'Min bolig' };
 
-export default async function Bolig({ searchParams }: { searchParams: Promise<{ id?: string; ny?: string; gemt?: string; fejl?: string }> }) {
+export default async function Bolig({ searchParams }: { searchParams: Promise<{ id?: string; ny?: string; gemt?: string; fjernet?: string; fejl?: string }> }) {
   const s = await requireMember();
   const sp = await searchParams;
   const sb = await supabaseServer();
@@ -30,6 +31,7 @@ export default async function Bolig({ searchParams }: { searchParams: Promise<{ 
       <h1>Min bolig</h1>
       <p className="sub">Dine boligoplysninger bruges til værdi, friværdi og anbefalinger.</p>
       {sp.gemt && <div className="ok">Gemt.</div>}
+      {sp.fjernet && <div className="ok">Boligen er fjernet.</div>}
       {sp.fejl && <div className="err" role="alert">{sp.fejl === 'adresse' ? 'Adresse mangler.' : sp.fejl === 'billede' ? 'Billedet skal være en billedfil under 8 MB.' : 'Udfyld vurderingens beløb.'}</div>}
 
       <div className="admin-tabs">
@@ -67,6 +69,7 @@ export default async function Bolig({ searchParams }: { searchParams: Promise<{ 
           <label className="fld">Billede af boligen <small>Valgfrit. Gemmes privat.</small><input name="photo" type="file" accept="image/*" /></label>
           <button className="btn" type="submit">Gem</button>
           {current && !current.is_primary && <button className="btn ghost" style={{ marginLeft: 8 }} formAction={setPrimary}>Gør til primær bolig</button>}
+          {current && <ConfirmButton className="btn ghost btn-gap" formAction={deleteProperty} message={`Fjern ${current.address}? Boligens vurderinger, lån, forsikringer og tilknyttede data slettes også. Det kan ikke fortrydes.`}>Fjern bolig</ConfirmButton>}
         </form>
       </div>
 

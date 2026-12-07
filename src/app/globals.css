@@ -453,3 +453,4 @@ body:has(.hero-video) .site-header .menu-btn{color:#fff;border-color:rgba(255,25
 @media (max-width:600px){.fgrid{grid-template-columns:1fr}.fcell{border-right:0!important;border-bottom:1px solid var(--line)!important}.fcell:last-child{border-bottom:0!important}.price-box .amount{font-size:4rem}}
 .two-col>*{min-width:0}
 @media (max-width:600px){.price-box{padding:28px 22px}.price-box .amount{font-size:3.2rem;overflow-wrap:anywhere}.hero-video h1{font-size:clamp(3rem,15vw,4.4rem)}}
+.btn-gap{margin-left:8px}

@@ -60,3 +60,21 @@ export async function addValuation(fd: FormData) {
   revalidatePath('/app', 'layout');
   redirect('/app/bolig?gemt=1');
 }
+
+export async function deleteProperty(fd: FormData) {
+  const s = await requireMember();
+  const sb = await supabaseServer();
+  const id = str(fd.get('id'));
+  if (!id) return;
+  const { data: p } = await sb.from('properties').select('id, is_primary, image_path').eq('id', id).eq('member_id', s.memberId).maybeSingle();
+  if (!p) redirect('/app/bolig');
+  // Låner, forsikringer, vurderinger og dokumenter knyttet til boligen slettes med (on delete cascade/set null i databasen).
+  await sb.from('properties').delete().eq('id', id).eq('member_id', s.memberId);
+  if (p.image_path) await sb.storage.from('documents').remove([p.image_path]);
+  if (p.is_primary) {
+    const { data: next } = await sb.from('properties').select('id').eq('member_id', s.memberId).order('created_at').limit(1);
+    if (next?.[0]) await sb.from('properties').update({ is_primary: true }).eq('id', next[0].id).eq('member_id', s.memberId);
+  }
+  revalidatePath('/app', 'layout');
+  redirect('/app/bolig?fjernet=1');
+}
