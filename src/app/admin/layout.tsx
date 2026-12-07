@@ -10,6 +10,8 @@ const ALL_TABS: (AdminTab & { staff: boolean })[] = [
   { href: '/admin/okonomi', label: 'Økonomi', staff: false },
   { href: '/admin/maegler', label: 'Mægler', staff: true },
   { href: '/admin/medlemsboliger', label: 'Medlemsboliger', staff: true },
+  { href: '/admin/datapakker', label: 'Datapakker', staff: true },
+  { href: '/admin/saleskredit', label: 'Saleskredit', staff: false },
   { href: '/admin/partnere', label: 'Partnere', staff: true },
   { href: '/admin/indhold', label: 'Indhold', staff: true },
   { href: '/admin/planer', label: 'Planer', staff: false },

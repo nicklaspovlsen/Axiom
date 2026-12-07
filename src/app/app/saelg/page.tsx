@@ -3,7 +3,8 @@ import { requireMember } from '@/lib/auth';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getSetting } from '@/lib/settings';
 import { dkDate, kr } from '@/lib/format';
-import { requestSale } from './actions';
+import { getCreditModel, eligibleFrom } from '@/lib/credit';
+import { requestSale, revokeShare } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,12 +23,21 @@ export default async function SaelgPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const sb = await supabaseServer();
 
-  const [{ data: props }, { data: sales }, { data: benefits }, terms] = await Promise.all([
+  const [{ data: props }, { data: sales }, { data: benefits }, terms, { data: partners }, { data: docs }, { data: shares }, { data: credit }, { data: me }, cm] = await Promise.all([
     sb.from('properties').select('id, address, postal_code, city').eq('member_id', s.memberId).order('is_primary', { ascending: false }),
     sb.from('property_sales').select('id, property_id, status, visibility, asking_price, notes, created_at').eq('member_id', s.memberId).order('created_at', { ascending: false }),
     sb.from('loyalty_benefits').select('id, title, status').eq('member_id', s.memberId),
     getSetting<{ approved?: boolean; text?: string }>('sale.terms', { approved: false, text: '' }),
+    sb.from('partners').select('id, name, description').eq('status', 'active').eq('category', 'maegler').order('name'),
+    sb.from('documents').select('id, title, category, property_id').eq('member_id', s.memberId).order('created_at', { ascending: false }),
+    sb.from('sale_shares').select('id, sale_id, partner_id, expires_at, revoked_at, opened_at, snapshot').eq('member_id', s.memberId).order('created_at', { ascending: false }),
+    sb.from('sale_credit_entries').select('amount').eq('member_id', s.memberId),
+    sb.from('members').select('joined_at').eq('id', s.memberId).single(),
+    getCreditModel(),
   ]);
+  const balance = (credit ?? []).reduce((a, r) => a + Number(r.amount), 0);
+  const from = eligibleFrom(me?.joined_at ?? null, cm.waiting_months);
+  const partnerName = new Map((partners ?? []).map((p) => [p.id, p.name]));
   const saleIds = (sales ?? []).map((x) => x.id);
   const { data: acts } = saleIds.length
     ? await sb.from('sale_activities').select('id, sale_id, kind, title, detail, occurred_at').in('sale_id', saleIds).order('occurred_at', { ascending: false })
@@ -70,12 +80,52 @@ export default async function SaelgPage({ searchParams }: { searchParams: Promis
               <label className="check"><input type="radio" name="visibility" value="public" defaultChecked /> Offentligt: boligen kan markedsføres åbent</label>
               <label className="check"><input type="radio" name="visibility" value="discreet" /> Diskret: boligen sælges uden åben markedsføring</label>
             </fieldset>
+            {(partners ?? []).length > 0 && (
+              <fieldset style={{ border: 0, padding: 0, margin: '0 0 16px' }}>
+                <legend><b>Send til samarbejdsmægler</b></legend>
+                <label className="fld">Mægler<select name="partner_id" defaultValue=""><option value="">Kun AXIOM modtager anmodningen</option>{(partners ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+                <p className="muted" style={{ fontSize: 13 }}>Vælger du en mægler, kan du dele dine boligdata, så mægleren ikke skal spørge om det igen. Du bestemmer, hvad der deles.</p>
+                <label className="check"><input type="checkbox" name="share" value="contact" /> <span>Mit navn, e-mail og telefonnummer</span></label>
+                <label className="check"><input type="checkbox" name="share" value="property" defaultChecked /> <span>Boligens adresse og data (areal, værelser, etage, energimærke, stand)</span></label>
+                <label className="check"><input type="checkbox" name="share" value="purchase" /> <span>Købsdato og købspris</span></label>
+                <label className="check"><input type="checkbox" name="share" value="renovations" defaultChecked /> <span>Mine noter om renoveringer</span></label>
+                <label className="check"><input type="checkbox" name="share" value="photo" /> <span>Billede af boligen</span></label>
+                {(docs ?? []).length > 0 && <><p style={{ marginBottom: 4 }}><b>Dokumenter</b></p>{(docs ?? []).map((d) => <label className="check" key={d.id}><input type="checkbox" name="doc" value={d.id} /> <span>{d.title} <small className="muted">({d.category})</small></span></label>)}</>}
+                <label className="check"><input type="checkbox" name="share_consent" /> <span>Jeg giver samtykke til, at det valgte deles med den valgte mægler via et privat link, der udløber, og som jeg kan trække tilbage under mine salgssager.</span></label>
+              </fieldset>
+            )}
             <label className="fld">Bemærkninger (valgfri)
               <textarea name="notes" rows={3} maxLength={2000} />
             </label>
             <button className="btn" type="submit">Send anmodning</button>
           </form>
           <p className="sub" style={{ marginTop: 14, marginBottom: 0 }}>Eksterne omkostninger og markedsføringsudgifter fremgår altid tydeligt i salgssagen.</p>
+        </div>
+      )}
+
+      {cm.enabled && (
+        <div className="panel">
+          <h2>Din saleskredit</h2>
+          <p><b>{kr(balance)}</b> optjent</p>
+          <p className="muted">{from ? (from.getTime() > Date.now() ? `Kan bruges fra ${dkDate(from)}.` : 'Kan bruges nu ved salg gennem en samarbejdsmægler.') : 'Optjeningen starter, når dit medlemskab er aktivt.'}</p>
+          <p style={{ whiteSpace: 'pre-wrap' }}>{cm.text}</p>
+        </div>
+      )}
+
+      {(shares ?? []).length > 0 && (
+        <div className="panel">
+          <h2>Delte oplysninger</h2>
+          <ul className="list">
+            {(shares ?? []).map((x) => {
+              const dead = x.revoked_at || new Date(x.expires_at).getTime() < Date.now();
+              return (
+                <li key={x.id}><span>{x.partner_id ? partnerName.get(x.partner_id) ?? 'Mægler' : 'Mægler'} · {((x.snapshot as { shared?: string[] })?.shared ?? []).length} dele{x.opened_at ? ' · åbnet af mægler' : ''}</span>
+                  {dead ? <span className="tag off">{x.revoked_at ? 'Trukket tilbage' : 'Udløbet'}</span> : (
+                    <form action={revokeShare}><input type="hidden" name="id" value={x.id} /><button className="btn ghost" type="submit">Træk tilbage ({dkDate(x.expires_at)})</button></form>
+                  )}</li>
+              );
+            })}
+          </ul>
         </div>
       )}
 
