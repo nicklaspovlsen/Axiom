@@ -30,7 +30,8 @@ export default async function Formue({ searchParams }: { searchParams: Promise<{
 
   // Værdi i øre pr. post. Krypto med kendt kurs bruger live kurs. Ellers bruges medlemmets egen værdi.
   const priced = list.map((a) => {
-    const price = a.kind === 'crypto' && a.symbol && a.quantity != null ? live?.prices[a.symbol.toUpperCase()] : undefined;
+    // Pluto-poster har allerede en dagsaktuel værdi fra Pluto og omregnes ikke.
+    const price = a.source !== 'pluto' && a.kind === 'crypto' && a.symbol && a.quantity != null ? live?.prices[a.symbol.toUpperCase()] : undefined;
     const isLive = price != null;
     const val = isLive ? Math.round(Number(a.quantity) * price! * 100) : a.value;
     return { ...a, val: val as number | null, isLive };
@@ -46,6 +47,9 @@ export default async function Formue({ searchParams }: { searchParams: Promise<{
   const otherDebt = priced.filter((a) => a.kind === 'debt').reduce((a, x) => a + (x.val ?? 0), 0);
   const net = homeValue + assetSum - homeDebt - otherDebt;
   const missing = priced.filter((a) => a.val == null).length;
+  const plutoRows = priced.filter((a) => a.source === 'pluto');
+  const plutoAt = plutoRows.reduce<string | null>((m, a) => (!m || a.created_at > m ? a.created_at : m), null);
+  const fmtAt = (iso: string) => new Date(iso).toLocaleString('da-DK', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Copenhagen' });
 
   return (
     <>
@@ -70,6 +74,7 @@ export default async function Formue({ searchParams }: { searchParams: Promise<{
 
       <div className="panel">
         <h2>Øvrige aktiver og gæld</h2>
+        {plutoAt && <p className="muted">Pluto-beholdninger opdateres automatisk hver morgen. Seneste opdatering: {fmtAt(plutoAt)}.</p>}
         {priced.length === 0 ? <div className="empty"><b>Ingen poster endnu</b>Tilføj aktier, fonde, krypto, kontanter eller gæld herunder.</div> : (
           <div className="table-wrap"><table className="t">
             <thead><tr><th>Type</th><th>Navn</th><th>Antal</th><th>Værdi</th><th>Kilde</th><th /></tr></thead>
@@ -77,8 +82,8 @@ export default async function Formue({ searchParams }: { searchParams: Promise<{
               <tr key={a.id}>
                 <td>{KIND[a.kind]}</td><td>{a.name}{a.symbol ? ` (${a.symbol})` : ''}</td><td>{a.quantity != null ? num(Number(a.quantity)) : '–'}</td>
                 <td>{a.val != null ? `${a.kind === 'debt' ? '−' : ''}${kr(a.val)}` : '–'}</td>
-                <td>{a.isLive ? `Live kurs (CoinGecko${live?.at ? `, ${new Date(live.at).toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' })}` : ''})` : `Selvindtastet ${dkDate(a.as_of)}`}</td>
-                <td><form action={deleteAsset}><input type="hidden" name="id" value={a.id} /><ConfirmButton className="btn ghost" formAction={deleteAsset} message="Slet posten?">Slet</ConfirmButton></form></td>
+                <td>{a.source === 'pluto' ? `Pluto ${fmtAt(a.created_at)}` : a.isLive ? `Live kurs (CoinGecko${live?.at ? `, ${new Date(live.at).toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' })}` : ''})` : `Selvindtastet ${dkDate(a.as_of)}`}</td>
+                <td>{a.source === 'pluto' ? <small className="muted">Auto</small> : <form action={deleteAsset}><input type="hidden" name="id" value={a.id} /><ConfirmButton className="btn ghost" formAction={deleteAsset} message="Slet posten?">Slet</ConfirmButton></form>}</td>
               </tr>))}</tbody>
           </table></div>
         )}
