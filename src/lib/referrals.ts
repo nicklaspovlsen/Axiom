@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { dispatchReferral } from '@/lib/partner-dispatch';
 
 type Sb = Awaited<ReturnType<typeof supabaseServer>>;
 
@@ -16,10 +17,12 @@ export async function requestReferral(sb: Sb, a: {
     member_id: a.memberId, kind: 'partner_sharing', partner_id: a.partnerId, granted: true, shared_fields: a.sharedFields, text_version: 'udkast',
   }).select('id').single();
   if (ce || !consent) return { ok: false as const, error: ce?.message ?? 'Samtykke kunne ikke gemmes' };
-  const { error } = await sb.from('partner_referrals').insert({
+  const { data: ref, error } = await sb.from('partner_referrals').insert({
     member_id: a.memberId, partner_id: a.partnerId, consent_id: consent.id, category: a.category, request_type: a.requestType, message: a.message ?? null,
-  });
-  return error ? { ok: false as const, error: error.message } : { ok: true as const };
+  }).select('id').single();
+  if (error || !ref) return { ok: false as const, error: error?.message ?? 'Henvisning kunne ikke gemmes' };
+  if (a.partnerId) await dispatchReferral(ref.id); // sender kun hvis partneren har en aktiv API-kobling
+  return { ok: true as const };
 }
 
 export const SHARE_FIELDS: [string, string][] = [

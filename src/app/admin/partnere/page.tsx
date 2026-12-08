@@ -1,13 +1,14 @@
 import { requireStaff } from '@/lib/auth';
 import { supabaseServer } from '@/lib/supabase/server';
 import { kr, dkDate, pct } from '@/lib/format';
+import { partnerLink, keyName, secretName, prefixOk } from '@/lib/connectors';
 import { FlashMessage, readFlash } from '../_shared';
 import { savePartner, deletePartner, saveAgreement, deleteAgreement, setReferralStatus } from './actions';
 
 export const dynamic = 'force-dynamic';
 
 const CATEGORIES: [string, string][] = [
-  ['bank', 'Bank'], ['realkredit', 'Realkredit'], ['forsikring', 'Forsikring'], ['arkitekt', 'Arkitekt'],
+  ['bank', 'Bank'], ['realkredit', 'Realkredit'], ['forsikring', 'Forsikring'], ['pension', 'Pension'], ['maegler', 'Ejendomsmægler'], ['arkitekt', 'Arkitekt'],
   ['entreprenoer', 'Entreprenør'], ['haandvaerker', 'Håndværkere'], ['koekken', 'Køkken'], ['interioer', 'Interiør'],
   ['energi', 'Energi'], ['flytning', 'Flytning'], ['boligadvokat', 'Boligadvokat'], ['byggesagkyndig', 'Byggesagkyndig'],
 ];
@@ -24,7 +25,7 @@ const RSTATUS: [string, string][] = [
 ];
 const lbl = (list: [string, string][], k: string) => list.find(([v]) => v === k)?.[1] ?? k;
 
-interface Partner { id: string; name: string; category: string; description: string | null; website: string | null; contact_email: string | null; status: string }
+interface Partner { id: string; name: string; category: string; description: string | null; website: string | null; contact_email: string | null; status: string; integration_mode: string | null; webhook_url: string | null; env_prefix: string | null }
 interface Agreement { id: string; partner_id: string; model: string; amount: number | null; terms: string | null; member_benefit: string | null; starts_on: string | null; ends_on: string | null; status: string }
 interface Referral { id: string; partner_id: string | null; category: string; request_type: string | null; status: string; created_at: string; partners: { name: string } | null; members: { profiles: { full_name: string | null } | null } | null }
 
@@ -51,6 +52,18 @@ function PartnerForm({ p }: { p?: Partner }) {
           <small>Kan kun sættes til Aktiv, hvis partneren har en aktiv aftale.</small>
         </label>
       </div>
+      <div className="field-row three">
+        <label className="fld">Henvisninger sendes
+          <select name="integration_mode" defaultValue={p?.integration_mode ?? 'manual'}>
+            <option value="manual">Manuelt (admin følger op)</option><option value="webhook">Automatisk via API (webhook)</option>
+          </select>
+        </label>
+        <label className="fld">Webhook-URL (https)<input name="webhook_url" type="url" defaultValue={p?.webhook_url ?? ''} placeholder="https://partner.dk/api/axiom" /></label>
+        <label className="fld">Miljø-præfiks<input name="env_prefix" defaultValue={p?.env_prefix ?? ''} placeholder="SPAREKASSEN" />
+          <small>Nøglerne sættes i Vercel som {prefixOk(p?.env_prefix) ? <><code>{keyName(p!.env_prefix!)}</code> og <code>{secretName(p!.env_prefix!)}</code></> : <><code>PARTNER_PRÆFIKS_API_KEY</code> og <code>PARTNER_PRÆFIKS_WEBHOOK_SECRET</code></>}. Aldrig her.</small>
+        </label>
+      </div>
+      {p?.integration_mode === 'webhook' && (() => { const l = partnerLink(p); return <p className="muted">API-kobling: <span className={`tag ${l.state === 'active' ? 'active' : 'pending'}`}>{l.state === 'active' ? 'Aktiv' : 'Afventer konfiguration'}</span> {l.missing.map((m) => <code key={m} style={{ marginLeft: 6 }}>{m}</code>)}</p>; })()}
       <button className="btn small" type="submit">{p ? 'Gem partner' : 'Opret partner'}</button>
     </form>
   );

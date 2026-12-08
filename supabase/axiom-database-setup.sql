@@ -810,3 +810,14 @@ alter table public.member_assets enable row level security;
 create policy ma_own_all on public.member_assets for all using (member_id = public.current_member_id()) with check (member_id = public.current_member_id());
 create policy ma_staff_select on public.member_assets for select using (public.is_staff());
 grant all on public.member_assets to anon, authenticated, service_role;
+-- 009: Partner-API. Nøgler gemmes ALDRIG i databasen, kun navnet på miljøvariablen (prefix).
+alter table public.partners drop constraint if exists partners_category_check;
+alter table public.partners add constraint partners_category_check check (category in
+  ('bank','realkredit','forsikring','pension','maegler','arkitekt','entreprenoer','haandvaerker','koekken','interioer','energi','flytning','boligadvokat','byggesagkyndig'));
+
+alter table public.partners add column if not exists integration_mode text not null default 'manual' check (integration_mode in ('manual','webhook'));
+alter table public.partners add column if not exists webhook_url text;
+alter table public.partners add column if not exists env_prefix text;      -- fx SPAREKASSEN -> PARTNER_SPAREKASSEN_API_KEY / _WEBHOOK_SECRET
+alter table public.partner_referrals add column if not exists delivered_at timestamptz;
+alter table public.partner_referrals add column if not exists delivery_error text;
+alter table public.partner_referrals add column if not exists external_ref text;  -- partnerens eget sagsnummer

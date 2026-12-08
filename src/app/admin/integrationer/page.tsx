@@ -2,6 +2,7 @@ import { requireAdmin } from '@/lib/auth';
 import { supabaseServer } from '@/lib/supabase/server';
 import { dkDate } from '@/lib/format';
 import { integrationStatuses, type IntegrationState } from '@/lib/env';
+import { CONNECTOR_TYPES, partnerLink, type PartnerLike } from '@/lib/connectors';
 import { FlashMessage, readFlash } from '../_shared';
 import { saveDataSource } from './actions';
 
@@ -21,6 +22,8 @@ export default async function IntegrationerPage({ searchParams }: { searchParams
   const sb = await supabaseServer();
   const { data } = await sb.from('integrations').select('*').order('name');
   const rows = (data ?? []) as Row[];
+  const { data: pr } = await sb.from('partners').select('id, name, category, status, integration_mode, webhook_url, env_prefix');
+  const partners = (pr ?? []) as (PartnerLike & { status: string })[];
   const statuses = integrationStatuses();
   const byKey = new Map(statuses.map((s) => [s.key, s]));
   const dbKeys = new Set(rows.map((r) => r.key));
@@ -88,6 +91,18 @@ export default async function IntegrationerPage({ searchParams }: { searchParams
           </ul>
         </div>
       )}
+      <div className="panel">
+        <h2>Partnerkoblinger</h2>
+        <p className="sub">Opret partneren under Partnere, vælg &quot;Automatisk via API&quot; og sæt nøglerne i Vercel. Koblingen er først aktiv, når begge nøgler findes. Indtil da håndteres henvisninger manuelt.</p>
+        <div className="table-wrap"><table className="t">
+          <thead><tr><th>Partnertype</th><th>Typisk vej</th><th>Juridisk</th><th>Partnere</th></tr></thead>
+          <tbody>{CONNECTOR_TYPES.map((c) => {
+            const list = partners.filter((p) => p.category === c.category);
+            return (<tr key={c.category}><td><b>{c.label}</b></td><td>{c.route}</td><td>{c.legal}</td>
+              <td>{list.length === 0 ? <span className="muted">Ingen oprettet</span> : list.map((p) => { const l = partnerLink(p); return <div key={p.id}>{p.name} <span className={`tag ${l.state === 'active' ? 'active' : l.state === 'pending_config' ? 'pending' : 'off'}`}>{l.state === 'active' ? 'API aktiv' : l.state === 'pending_config' ? 'Mangler nøgler' : 'Manuel'}</span></div>; })}</td></tr>);
+          })}</tbody>
+        </table></div>
+      </div>
     </>
   );
 }

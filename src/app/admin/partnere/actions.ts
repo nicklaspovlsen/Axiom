@@ -6,7 +6,7 @@ import { str, toOre } from '@/lib/format';
 import { done, dbErr } from '../_shared';
 
 const P = '/admin/partnere';
-const CATEGORIES = ['bank','realkredit','forsikring','arkitekt','entreprenoer','haandvaerker','koekken','interioer','energi','flytning','boligadvokat','byggesagkyndig'];
+const CATEGORIES = ['bank','realkredit','forsikring','pension','maegler','arkitekt','entreprenoer','haandvaerker','koekken','interioer','energi','flytning','boligadvokat','byggesagkyndig'];
 const PSTATUS = ['draft', 'active', 'paused'];
 const MODELS = ['annual_fee', 'per_qualified_referral', 'per_completed_customer', 'custom'];
 const ASTATUS = ['draft', 'active', 'ended'];
@@ -23,6 +23,8 @@ export async function savePartner(fd: FormData) {
   if (!CATEGORIES.includes(category)) done(P, { err: 'Vælg en gyldig kategori.' });
   if (!PSTATUS.includes(status)) done(P, { err: 'Ugyldig status.' });
 
+  if (row_webhook_bad(fd)) done(P, { err: 'Webhook-URL skal starte med https://' });
+
   if (status === 'active') {
     const { count } = id
       ? await sb.from('partner_agreements').select('id', { count: 'exact', head: true }).eq('partner_id', id).eq('status', 'active')
@@ -32,6 +34,8 @@ export async function savePartner(fd: FormData) {
 
   const row = {
     name, category, status,
+    integration_mode: str(fd.get('integration_mode')) === 'webhook' ? 'webhook' : 'manual',
+    webhook_url: str(fd.get('webhook_url')), env_prefix: (str(fd.get('env_prefix')) ?? '').toUpperCase().replace(/[^A-Z0-9_]/g, '') || null,
     description: str(fd.get('description')), website: str(fd.get('website')), contact_email: str(fd.get('contact_email')),
   };
   if (id) {
@@ -126,3 +130,5 @@ export async function setReferralStatus(fd: FormData) {
   done(P, { ok: 'Henvisningens status er opdateret.' });
 }
 
+
+function row_webhook_bad(fd: FormData) { const u = str(fd.get('webhook_url')); return !!u && !/^https:\/\//.test(u); }
