@@ -8,6 +8,16 @@ import { addAsset, importCsv, deleteAsset } from './actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Samlet formue' };
+// Rækkefølge og grupper i oversigten. Aktier, ETF og krypto får hver sin gruppe.
+const GROUPS = [
+  { id: 'aktier', title: 'Aktier', kinds: ['stock'] },
+  { id: 'etf', title: 'ETF og fonde', kinds: ['fund'] },
+  { id: 'krypto', title: 'Krypto', kinds: ['crypto'] },
+  { id: 'kontanter', title: 'Kontanter og konti', kinds: ['cash'] },
+  { id: 'pension', title: 'Pension', kinds: ['pension'] },
+  { id: 'andet', title: 'Andet', kinds: ['other'] },
+  { id: 'gaeld', title: 'Anden gæld (ikke bolig)', kinds: ['debt'] },
+];
 const KIND: Record<string, string> = { stock: 'Aktier', fund: 'Fonde og ETF', crypto: 'Krypto', cash: 'Kontanter og konti', pension: 'Pension', other: 'Andet', debt: 'Anden gæld (ikke bolig)' };
 
 export default async function Formue({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
@@ -75,18 +85,26 @@ export default async function Formue({ searchParams }: { searchParams: Promise<{
       <div className="panel">
         <h2>Øvrige aktiver og gæld</h2>
         {plutoAt && <p className="muted">Pluto-beholdninger opdateres automatisk hver morgen. Seneste opdatering: {fmtAt(plutoAt)}.</p>}
-        {priced.length === 0 ? <div className="empty"><b>Ingen poster endnu</b>Tilføj aktier, fonde, krypto, kontanter eller gæld herunder.</div> : (
-          <div className="table-wrap"><table className="t">
-            <thead><tr><th>Type</th><th>Navn</th><th>Antal</th><th>Værdi</th><th>Kilde</th><th /></tr></thead>
-            <tbody>{priced.map((a) => (
-              <tr key={a.id}>
-                <td>{KIND[a.kind]}</td><td>{a.name}{a.symbol ? ` (${a.symbol})` : ''}</td><td>{a.quantity != null ? num(Number(a.quantity)) : '–'}</td>
-                <td>{a.val != null ? `${a.kind === 'debt' ? '−' : ''}${kr(a.val)}` : '–'}</td>
-                <td>{a.source === 'pluto' ? `Pluto ${fmtAt(a.created_at)}` : a.isLive ? `Live kurs (CoinGecko${live?.at ? `, ${new Date(live.at).toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' })}` : ''})` : `Selvindtastet ${dkDate(a.as_of)}`}</td>
-                <td>{a.source === 'pluto' ? <small className="muted">Auto</small> : <form action={deleteAsset}><input type="hidden" name="id" value={a.id} /><ConfirmButton className="btn ghost" formAction={deleteAsset} message="Slet posten?">Slet</ConfirmButton></form>}</td>
-              </tr>))}</tbody>
-          </table></div>
-        )}
+        {priced.length === 0 ? <div className="empty"><b>Ingen poster endnu</b>Tilføj aktier, fonde, krypto, kontanter eller gæld herunder.</div> : GROUPS.map((g) => {
+          const rows = priced.filter((a) => g.kinds.includes(a.kind));
+          if (!rows.length) return null;
+          const sum = rows.reduce((t, a) => t + (a.kind === 'debt' ? -(a.val ?? 0) : (a.val ?? 0)), 0);
+          return (
+            <section key={g.id} id={`formue-${g.id}`} style={{ marginBottom: 20 }}>
+              <h3 style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}><span>{g.title}</span><span>{kr(sum)}{assetSum ? <small className="muted"> · {Math.round((sum / assetSum) * 100)} %</small> : null}</span></h3>
+              <div className="table-wrap"><table className="t">
+                <thead><tr>{g.kinds.length > 1 && <th>Type</th>}<th>Navn</th><th>Antal</th><th>Værdi</th><th>Kilde</th><th /></tr></thead>
+                <tbody>{rows.map((a) => (
+                  <tr key={a.id}>
+                    {g.kinds.length > 1 && <td>{KIND[a.kind]}</td>}<td>{a.name}{a.symbol ? ` (${a.symbol})` : ''}</td><td>{a.quantity != null ? num(Number(a.quantity)) : '–'}</td>
+                    <td>{a.val != null ? `${a.kind === 'debt' ? '−' : ''}${kr(a.val)}` : '–'}</td>
+                    <td>{a.source === 'pluto' ? `Pluto ${fmtAt(a.created_at)}` : a.isLive ? `Live kurs (CoinGecko${live?.at ? `, ${new Date(live.at).toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' })}` : ''})` : `Selvindtastet ${dkDate(a.as_of)}`}</td>
+                    <td>{a.source === 'pluto' ? <small className="muted">Auto</small> : <form action={deleteAsset}><input type="hidden" name="id" value={a.id} /><ConfirmButton className="btn ghost" formAction={deleteAsset} message="Slet posten?">Slet</ConfirmButton></form>}</td>
+                  </tr>))}</tbody>
+              </table></div>
+            </section>
+          );
+        })}
         {live === null && list.some((a) => a.kind === 'crypto') && <p className="muted">Kryptokurser kunne ikke hentes lige nu. Poster uden egen værdi er ikke med i summen.</p>}
       </div>
 
