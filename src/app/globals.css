@@ -467,3 +467,8 @@ body:has(.hero-video) .site-header .menu-btn{color:#fff;border-color:rgba(255,25
 .sub-tabs a[aria-current="page"]{color:var(--green);border-bottom-color:var(--green);font-weight:600}
 .admin-tabs + .sub-tabs{margin-top:-12px}
 @media (max-width:900px){.bottom-nav a{font-size:.68rem;padding:4px 2px;line-height:1.2}}
+
+/* Skeleton ved indlæsning */
+.skel { background: linear-gradient(90deg, rgba(0,0,0,.05), rgba(0,0,0,.09), rgba(0,0,0,.05)); background-size: 200% 100%; border-radius: 8px; animation: skel 1.4s ease-in-out infinite; }
+@keyframes skel { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }

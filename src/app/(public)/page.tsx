@@ -29,9 +29,11 @@ export default async function Home() {
   if (supabaseConfigured()) {
     try {
       const sb = await supabaseServer();
-      const { data } = await sb.from('membership_plans').select('name, price_amount, billing_interval').eq('is_active', true).eq('is_public', true).order('sort_order').limit(1);
+      const [{ data }, sale] = await Promise.all([
+        sb.from('membership_plans').select('name, price_amount, billing_interval').eq('is_active', true).eq('is_public', true).order('sort_order').limit(1),
+        getSetting<{ approved: boolean }>('sale.terms', { approved: false }),
+      ]);
       if (data?.[0]) { price = kr(data[0].price_amount); planName = data[0].name; interval = data[0].billing_interval === 'year' ? 'år' : 'måned'; }
-      const sale = await getSetting<{ approved: boolean }>('sale.terms', { approved: false });
       saleApproved = sale.approved;
     } catch { /* viser standardtekst */ }
   }

@@ -11,8 +11,10 @@ export const dynamic = 'force-dynamic';
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const s = await requireMember();
   const sb = await supabaseServer();
-  const { count: unread } = await sb.from('notifications').select('id', { count: 'exact', head: true }).eq('member_id', s.memberId).is('read_at', null);
-  const requireActive = await getSetting<boolean>('access.require_active_subscription', false);
+  const [{ count: unread }, requireActive] = await Promise.all([
+    sb.from('notifications').select('id', { count: 'exact', head: true }).eq('member_id', s.memberId).is('read_at', null),
+    getSetting<boolean>('access.require_active_subscription', false),
+  ]);
   const blocked = requireActive && s.status !== 'active' && s.role === 'member';
 
   return (

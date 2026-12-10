@@ -13,18 +13,23 @@ export default async function Overblik({ searchParams }: { searchParams: Promise
   const s = await requireMember();
   const sp = await searchParams;
   const sb = await supabaseServer();
-  const prop = await primaryProperty(sb, s.memberId);
-  const pid = prop?.id;
-  const [vals, loans, pols, recs, sav, pays, ben, member] = await Promise.all([
-    pid ? sb.from('property_valuations').select('*').eq('property_id', pid).order('valuation_date', { ascending: false }).order('created_at', { ascending: false }).limit(20) : { data: [] },
-    pid ? sb.from('mortgage_loans').select('lender, balance, monthly_payment').eq('property_id', pid) : { data: [] },
-    pid ? sb.from('insurance_policies').select('insurer, annual_premium, renewal_date').eq('property_id', pid) : { data: [] },
+  // Boligen og de medlemsbaserede opslag hentes samtidig; kun værdi/lån/police afhænger af boligens id.
+  const propP = primaryProperty(sb, s.memberId);
+  const rest = Promise.all([
     sb.from('recommendations').select('id, title, body, created_at').eq('member_id', s.memberId).in('status', ['new', 'seen']).order('created_at', { ascending: false }).limit(10),
     sb.from('savings').select('kind, annual_amount').eq('member_id', s.memberId),
     sb.from('payments').select('amount').eq('member_id', s.memberId).eq('status', 'succeeded'),
     sb.from('loyalty_benefits').select('id').eq('member_id', s.memberId).eq('status', 'earned'),
     sb.from('members').select('goals, joined_at').eq('id', s.memberId).single(),
   ]);
+  const prop = await propP;
+  const pid = prop?.id;
+  const [vals, loans, pols] = await Promise.all([
+    pid ? sb.from('property_valuations').select('*').eq('property_id', pid).order('valuation_date', { ascending: false }).order('created_at', { ascending: false }).limit(20) : { data: [] },
+    pid ? sb.from('mortgage_loans').select('lender, balance, monthly_payment').eq('property_id', pid) : { data: [] },
+    pid ? sb.from('insurance_policies').select('insurer, annual_premium, renewal_date').eq('property_id', pid) : { data: [] },
+  ]);
+  const [recs, sav, pays, ben, member] = await rest;
   const latest = vals.data?.[0] as { estimate: number; low: number | null; high: number | null; kind: string; source: string; valuation_date: string } | undefined;
   const debt = (loans.data ?? []).reduce((a: number, l: { balance: number | null }) => a + (l.balance ?? 0), 0);
   const hasDebt = (loans.data ?? []).some((l: { balance: number | null }) => l.balance != null);
